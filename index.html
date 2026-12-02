@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RSB Docs — Conversor de Documentos Online</title>
+  
+  <!-- Fontes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bibliotecas de Processamento Client-Side -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #121110;
+      --bg-secondary: #1c1a18;
+      --bg-card: #24211e;
+      --bg-card-hover: #2d2925;
+      --text-primary: #f4f1ea;
+      --text-secondary: #a39e93;
+      --accent: #c87d55;
+      --accent-hover: #d98e66;
+      --border: #332f2b;
+      --success: #4caf50;
+      --error: #e53935;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .badge-privacy {
+      font-size: 0.75rem;
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 3rem 1.5rem;
+      flex: 1;
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 3rem;
+    }
+
+    .hero h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+    }
+
+    /* Grid de Ferramentas */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .tool-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tool-card:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .tool-icons {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .ext-tag {
+      padding: 0.25rem 0.55rem;
+      border-radius: 6px;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border);
+      letter-spacing: 0.03em;
+    }
+
+    .ext-pdf { color: #e57373; }
+    .ext-word { color: #64b5f6; }
+    .ext-img { color: #81c784; }
+    .ext-excel { color: #4db6ac; }
+    .ext-ppt { color: #ffb74d; }
+    .ext-html { color: #ba68c8; }
+
+    .tool-card h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .tool-card p {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Área de Conversão (Workspace) */
+    .workspace {
+      display: none;
+      max-width: 720px;
+      margin: 0 auto;
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem;
+      text-align: center;
+    }
+
+    .workspace.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-back {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 1.5rem;
+      transition: color 0.2s;
+    }
+
+    .btn-back:hover {
+      color: var(--text-primary);
+    }
+
+    .workspace-header h2 {
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .workspace-header p {
+      color: var(--text-secondary);
+      margin-bottom: 2rem;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 3.5rem 2rem;
+      background-color: var(--bg-primary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background-color: rgba(200, 125, 85, 0.05);
+    }
+
+    .dropzone-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #121110;
+      font-weight: 600;
+      font-size: 1rem;
+      border: none;
+      padding: 0.85rem 2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      display: inline-block;
+      margin-top: 1rem;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .file-list {
+      margin-top: 1.5rem;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .file-item {
+      background-color: var(--bg-card);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .file-item span.size {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+    }
+
+    .status-box {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .status-box.processing {
+      display: block;
+      background-color: rgba(200, 125, 85, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(200, 125, 85, 0.3);
+    }
+
+    .status-box.success {
+      display: block;
+      background-color: rgba(76, 175, 80, 0.12);
+      color: #81c784;
+      border: 1px solid rgba(76, 175, 80, 0.3);
+    }
+
+    .status-box.error {
+      display: block;
+      background-color: rgba(229, 57, 53, 0.12);
+      color: #e57373;
+      border: 1px solid rgba(229, 57, 53, 0.3);
+    }
+
+    /* Sandbox oculta para renderização HTML -> PDF */
+    #render-sandbox {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 794px; /* Largura A4 em 96dpi */
+      background: #ffffff;
+      color: #000000;
+      padding: 40px;
+      font-family: Arial, sans-serif;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        gap: 0.75rem;
+        text-align: center;
+      }
+      .hero h1 {
+        font-size: 1.75rem;
+      }
+      .workspace {
+        padding: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo" onclick="resetHome()">
+      <span>■</span> RSB Docs
+    </div>
+    <div class="badge-privacy">Processamento 100% local no navegador</div>
+  </header>
+
+  <main>
+    <!-- Tela Inicial: Grade de Ferramentas -->
+    <section id="home-view">
+      <div class="hero">
+        <h1>Conversor de Documentos</h1>
+        <p>Converta arquivos PDF, Word, Excel, PowerPoint, HTML e imagens diretamente no seu navegador, sem upload para servidores externos.</p>
+      </div>
+
+      <div class="tools-grid" id="tools-grid"></div>
+    </section>
+
+    <!-- Tela de Trabalho: Upload e Conversão -->
+    <section id="workspace-view" class="workspace">
+      <div style="text-align: left;">
+        <button class="btn-back" onclick="resetHome()">← Voltar para todas as ferramentas</button>
+      </div>
+
+      <div class="workspace-header">
+        <h2 id="ws-title">Título da Ferramenta</h2>
+        <p id="ws-desc">Descrição da ferramenta</p>
+      </div>
+
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <div class="dropzone-icon">↑</div>
+        <p><strong>Clique para selecionar</strong> ou arraste o arquivo até aqui</p>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;" id="ws-accept-text"></p>
+        <input type="file" id="file-input" style="display: none;">
+      </div>
+
+      <div class="file-list" id="file-list"></div>
+
+      <button class="btn-primary" id="btn-convert" style="display: none;" onclick="executeConversion()">Converter Arquivo</button>
+
+      <div class="status-box" id="status-box"></div>
+    </section>
+  </main>
+
+  <!-- Container oculto usado para converter HTML/Word/Excel em imagem/PDF -->
+  <div id="render-sandbox"></div>
+
+  <footer>
+    Processamento local via WebAssembly & JavaScript • Seus documentos nunca saem do seu dispositivo.
+  </footer>
+
+  <script>
+    // Configuração do Worker do PDF.js
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // Definição das 11 ferramentas solicitadas
+    const TOOLS = [
+      {
+        id: 'pdf-to-word',
+        title: 'PDF para WORD',
+        desc: 'Extraia o texto de documentos PDF e gere um arquivo editável (.docx).',
+        from: 'PDF', fromClass: 'ext-pdf',
+        to: 'DOCX', toClass: 'ext-word',
+        accept: '.pdf',
+        multiple: false
+      },
+      {
+        id: 'word-to-pdf',
+        title: 'WORD para PDF',
+        desc: 'Converta documentos do Microsoft Word (.docx) em arquivo PDF.',
+        from: 'DOCX', fromClass: 'ext-word',
+        to: 'PDF', toClass: 'ext-pdf',
+        accept: '.docx',
+        multiple: false
+      },
+      {
+        id: 'jpg-to-pdf',
+        title: 'JPG para PDF',
+        desc: 'Transforme uma ou várias imagens JPG/JPEG em um único documento PDF.',
+        from: 'JPG', fromClass: 'ext-img',
+        to: 'PDF', toClass: 'ext-pdf',
+        accept: '.jpg,.jpeg,image/jpeg',
+        multiple: true
+      },
+      {
+        id: 'pdf-to-jpg',
+        title: 'PDF para JPG',
+        desc: 'Converta cada página de um arquivo PDF em imagens JPG de alta qualidade.',
+        from: 'PDF', fromClass: 'ext-pdf',
+        to: 'JPG', toClass: 'ext-img',
+        accept: '.pdf',
+        multiple: false
+      },
+      {
+        id: 'png-to-pdf',
+        title: 'PNG para PDF',
+        desc: 'Reúna imagens PNG em um arquivo PDF pronto para compartilhamento.',
+        from: 'PNG', fromClass: 'ext-img',
+        to: 'PDF', toClass: 'ext-pdf',
+        accept: '.png,image/png',
+        multiple: true
+      },
+      {
+        id: 'pdf-to-png',
+        title: 'PDF para PNG',
+        desc: 'Renderize todas as páginas do seu PDF em arquivos de imagem PNG.',
+        from: 'PDF', fromClass: 'ext-pdf',
+        to: 'PNG', toClass: 'ext-img',
+        accept: '.pdf',
+        multiple: false
+      },
+      {
+        id: 'excel-to-pdf',
+        title: 'EXCEL para PDF',
+        desc: 'Converta planilhas (.xlsx, .xls, .csv) em tabelas formatadas em PDF.',
+        from: 'XLSX', fromClass: 'ext-excel',
+        to: 'PDF', toClass: 'ext-pdf',
+        accept: '.xlsx,.xls,.csv',
+        multiple: false
+      },
+      {
+        id: 'pdf-to-excel',
+        title: 'PDF para EXCEL',
+        desc: 'Extraia linhas e colunas de texto de um PDF para uma planilha (.xlsx).',
+        from: 'PDF', fromClass: 'ext-pdf',
+        to: 'XLSX', toClass: 'ext-excel',
+        accept: '.pdf',
+        multiple: false
+      },
+      {
+        id: 'html-to-pdf',
+        title: 'HTML para PDF',
+        desc: 'Renderize arquivos de código web (.html, .htm) diretamente em PDF.',
+        from: 'HTML', fromClass: 'ext-html',
+        to: 'PDF', toClass: 'ext-pdf',
+        accept: '.html,.htm',
+        multiple: false
+      },
+      {
+        id: 'ppt-to-pdf',
+        title: 'POWERPOINT para PDF',
+        desc: 'Extraia o conteúdo dos slides de apresentações (.pptx) para formato PDF.',
+        from: 'PPTX', fromClass: 'ext-ppt',
+        to: 'PDF', toClass: 'ext-pdf',
+        accept: '.pptx',
+        multiple: false
+      },
+      {
+        id: 'pdf-to-ppt',
+        title: 'PDF para POWERPOINT',
+        desc: 'Transforme cada página do PDF em um slide editável (.pptx).',
+        from: 'PDF', fromClass: 'ext-pdf',
+        to: 'PPTX', toClass: 'ext-ppt',
+        accept: '.pdf',
+        multiple: false
+      }
+    ];
+
+    let currentTool = null;
+    let selectedFiles = [];
+
+    // Inicializa a grade na tela inicial
+    function initGrid() {
+      const grid = document.getElementById('tools-grid');
+      grid.innerHTML = TOOLS.map(tool => `
+        <div class="tool-card" onclick="selectTool('${tool.id}')">
+          <div class="tool-icons">
+            <span class="ext-tag ${tool.fromClass}">${tool.from}</span>
+            <span style="color: var(--text-secondary);">→</span>
+            <span class="ext-tag ${tool.toClass}">${tool.to}</span>
+          </div>
+          <h3>${tool.title}</h3>
+          <p>${tool.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // Abre a ferramenta selecionada
+    function selectTool(toolId) {
+      currentTool = TOOLS.find(t => t.id === toolId);
+      selectedFiles = [];
+
+      document.getElementById('home-view').style.display = 'none';
+      document.getElementById('workspace-view').classList.add('active');
+
+      document.getElementById('ws-title').textContent = currentTool.title;
+      document.getElementById('ws-desc').textContent = currentTool.desc;
+      document.getElementById('ws-accept-text').textContent =
+        `Formatos aceitos: ${currentTool.accept} ${currentTool.multiple ? '(Permite múltiplos arquivos)' : ''}`;
+
+      const input = document.getElementById('file-input');
+      input.accept = currentTool.accept;
+      input.multiple = currentTool.multiple;
+      input.value = '';
+
+      document.getElementById('file-list').innerHTML = '';
+      document.getElementById('btn-convert').style.display = 'none';
+      hideStatus();
+    }
+
+    function resetHome() {
+      currentTool = null;
+      selectedFiles = [];
+      document.getElementById('workspace-view').classList.remove('active');
+      document.getElementById('home-view').style.display = 'block';
+    }
+
+    // Gerenciamento de arquivos e Drag & Drop
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+    });
+
+    function handleFiles(files) {
+      if (!files || files.length === 0) return;
+      selectedFiles = currentTool.multiple ? Array.from(files) : [files[0]];
+
+      const listEl = document.getElementById('file-list');
+      listEl.innerHTML = selectedFiles.map(f => `
+        <div class="file-item">
+          <span>${f.name}</span>
+          <span class="size">${(f.size / 1024).toFixed(1)} KB</span>
+        </div>
+      `).join('');
+
+      document.getElementById('btn-convert').style.display = 'inline-block';
+      hideStatus();
+    }
+
+    function setStatus(type, msg) {
+      const box = document.getElementById('status-box');
+      box.className = `status-box ${type}`;
+      box.textContent = msg;
+    }
+
+    function hideStatus() {
+      const box = document.getElementById('status-box');
+      box.className = 'status-box';
+      box.textContent = '';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function getBaseName(filename) {
+      return filename.replace(/\.[^/.]+$/, '');
+    }
+
+    // =========================================================================
+    // MOTOR DE CONVERSÃO
+    // =========================================================================
+    async function executeConversion() {
+      if (!currentTool || selectedFiles.length === 0) return;
+
+      const btn = document.getElementById('btn-convert');
+      btn.disabled = true;
+      setStatus('processing', 'Processando documento localmente... Aguarde.');
+
+      try {
+        const file = selectedFiles[0];
+        const baseName = getBaseName(file.name);
+
+        switch (currentTool.id) {
+          case 'jpg-to-pdf':
+          case 'png-to-pdf':
+            await imagesToPdf(selectedFiles, `${baseName}.pdf`);
+            break;
+
+          case 'pdf-to-jpg':
+            await pdfToImages(file, 'image/jpeg', 'jpg', baseName);
+            break;
+
+          case 'pdf-to-png':
+            await pdfToImages(file, 'image/png', 'png', baseName);
+            break;
+
+          case 'word-to-pdf':
+            await wordToPdf(file, `${baseName}.pdf`);
+            break;
+
+          case 'pdf-to-word':
+            await pdfToWord(file, `${baseName}.docx`);
+            break;
+
+          case 'excel-to-pdf':
+            await excelToPdf(file, `${baseName}.pdf`);
+            break;
+
+          case 'pdf-to-excel':
+            await pdfToExcel(file, `${baseName}.xlsx`);
+            break;
+
+          case 'html-to-pdf':
+            await htmlToPdf(file, `${baseName}.pdf`);
+            break;
+
+          case 'ppt-to-pdf':
+            await pptToPdf(file, `${baseName}.pdf`);
+            break;
+
+          case 'pdf-to-ppt':
+            await pdfToPpt(file, `${baseName}.pptx`);
+            break;
+        }
+
+        setStatus('success', 'Conversão concluída! O download foi iniciado automaticamente.');
+      } catch (err) {
+        console.error(err);
+        setStatus('error', `Erro durante a conversão: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // 1 & 2. JPG/PNG para PDF
+    async function imagesToPdf(files, outputName) {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      for (let i = 0; i < files.length; i++) {
+        if (i > 0) pdf.addPage();
+        const dataUrl = await readFileAsDataURL(files[i]);
+        const img = await loadImage(dataUrl);
+
+        const ratio = Math.min((pageWidth - 20) / img.width, (pageHeight - 20) / img.height);
+        const w = img.width * ratio;
+        const h = img.height * ratio;
+        const x = (pageWidth - w) / 2;
+        const y = (pageHeight - h) / 2;
+
+        const format = files[i].type === 'image/png' ? 'PNG' : 'JPEG';
+        pdf.addImage(dataUrl, format, x, y, w, h);
+      }
+
+      pdf.save(outputName);
+    }
+
+    // 3 & 4. PDF para JPG/PNG
+    async function pdfToImages(file, mimeType, ext, baseName) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const numPages = pdf.numPages;
+
+      if (numPages === 1) {
+        const page = await pdf.getPage(1);
+        const blob = await renderPageToBlob(page, mimeType);
+        downloadBlob(blob, `${baseName}.${ext}`);
+      } else {
+        const zip = new JSZip();
+        for (let i = 1; i <= numPages; i++) {
+          const page = await pdf.getPage(i);
+          const blob = await renderPageToBlob(page, mimeType);
+          zip.file(`${baseName}_pagina_${i}.${ext}`, blob);
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(zipBlob, `${baseName}_${ext.toUpperCase()}.zip`);
+      }
+    }
+
+    async function renderPageToBlob(page, mimeType) {
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      if (mimeType === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      return new Promise(resolve => canvas.toBlob(resolve, mimeType, 0.92));
+    }
+
+    // 5. WORD (.docx) para PDF
+    async function wordToPdf(file, outputName) {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.convertToHtml({ arrayBuffer });
+      await renderHtmlStringToPdf(result.value, outputName);
+    }
+
+    // 6. PDF para WORD (.docx gerado via OpenXML nativo)
+    async function pdfToWord(file, outputName) {
+      const pagesText = await extractTextFromPdf(file);
+      const zip = new JSZip();
+
+      const escapeXml = (str) => str.replace(/[<>&'"]/g, c => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
+      }[c]));
+
+      let paragraphsXml = '';
+      pagesText.forEach((pageLines, idx) => {
+        pageLines.forEach(line => {
+          paragraphsXml += `<w:p><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`;
+        });
+        if (idx < pagesText.length - 1) {
+          paragraphsXml += `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
+        }
+      });
+
+      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+        </Types>`);
+
+      zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+        </Relationships>`);
+
+      zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+          <w:body>${paragraphsXml}</w:body>
+        </w:document>`);
+
+      const blob = await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+      downloadBlob(blob, outputName);
+    }
+
+    // 7. EXCEL para PDF
+    async function excelToPdf(file, outputName) {
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      let fullHtml = '<style>table{border-collapse:collapse;width:100%;margin-bottom:24px;font-size:12px;}th,td{border:1px solid #999;padding:6px;text-align:left;}h2{font-size:16px;margin:12px 0;}</style>';
+
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        fullHtml += `<h2>${sheetName}</h2>` + XLSX.utils.sheet_to_html(sheet);
+      });
+
+      await renderHtmlStringToPdf(fullHtml, outputName);
+    }
+
+    // 8. PDF para EXCEL (.xlsx)
+    async function pdfToExcel(file, outputName) {
+      const pagesText = await extractTextFromPdf(file);
+      const wb = XLSX.utils.book_new();
+
+      pagesText.forEach((lines, index) => {
+        // Divide linhas por múltiplos espaços para tentar preservar colunas tabulares
+        const rows = lines.map(line => line.split(/\s{2,}/));
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, `Pagina_${index + 1}`);
+      });
+
+      XLSX.writeFile(wb, outputName);
+    }
+
+    // 9. HTML para PDF
+    async function htmlToPdf(file, outputName) {
+      const htmlText = await file.text();
+      await renderHtmlStringToPdf(htmlText, outputName);
+    }
+
+    // 10. POWERPOINT (.pptx) para PDF
+    async function pptToPdf(file, outputName) {
+      const arrayBuffer = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(arrayBuffer);
+
+      const slideFiles = Object.keys(zip.files)
+        .filter(name => name.match(/^ppt\/slides\/slide\d+\.xml$/))
+        .sort((a, b) => {
+          const numA = parseInt(a.match(/\d+/)[0]);
+          const numB = parseInt(b.match(/\d+/)[0]);
+          return numA - numB;
+        });
+
+      let htmlContent = '<style>.slide-box{border:1px solid #ccc;padding:24px;margin-bottom:20px;page-break-inside:avoid;}h3{color:#333;border-bottom:1px solid #eee;padding-bottom:8px;}</style>';
+
+      for (let i = 0; i < slideFiles.length; i++) {
+        const xmlText = await zip.files[slideFiles[i]].async('text');
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+        const textNodes = xmlDoc.getElementsByTagName('a:t');
+
+        let slideText = [];
+        for (let node of textNodes) {
+          if (node.textContent.trim()) slideText.push(node.textContent);
+        }
+
+        htmlContent += `
+          <div class="slide-box">
+            <h3>Slide ${i + 1}</h3>
+            <p>${slideText.join('<br>') || '<em>(Slide sem texto)</em>'}</p>
+          </div>
+        `;
+      }
+
+      await renderHtmlStringToPdf(htmlContent, outputName);
+    }
+
+    // 11. PDF para POWERPOINT (.pptx gerado via OpenXML nativo)
+    async function pdfToPpt(file, outputName) {
+      const pagesText = await extractTextFromPdf(file);
+      const zip = new JSZip();
+
+      const escapeXml = (str) => str.replace(/[<>&'"]/g, c => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
+      }[c]));
+
+      let slideOverrides = '';
+      let presentationRels = '';
+      let slideIdList = '';
+
+      pagesText.forEach((lines, idx) => {
+        const slideNum = idx + 1;
+        const rId = `rId${slideNum + 1}`;
+        const slideId = 256 + idx;
+
+        slideOverrides += `<Override PartName="/ppt/slides/slide${slideNum}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`;
+        presentationRels += `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${slideNum}.xml"/>`;
+        slideIdList += `<p:sldId id="${slideId}" r:id="${rId}"/>`;
+
+        const paragraphs = lines.map(l =>
+          `<a:p><a:r><a:rPr lang="pt-BR" sz="1400"/><a:t>${escapeXml(l)}</a:t></a:r></a:p>`
+        ).join('');
+
+        zip.file(`ppt/slides/slide${slideNum}.xml`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+            <p:cSld>
+              <p:spTree>
+                <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+                <p:grpSpPr/>
+                <p:sp>
+                  <p:nvSpPr><p:cNvPr id="2" name="Conteudo"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>
+                  <p:spPr>
+                    <a:xfrm><a:off x="457200" y="457200"/><a:ext cx="8229600" cy="5943600"/></a:xfrm>
+                    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                  </p:spPr>
+                  <p:txBody>
+                    <a:bodyPr wrap="square"/>
+                    <a:lstStyle/>
+                    ${paragraphs || '<a:p><a:r><a:t></a:t></a:r></a:p>'}
+                  </p:txBody>
+                </p:sp>
+              </p:spTree>
+            </p:cSld>
+          </p:sld>`);
+      });
+
+      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+          ${slideOverrides}
+        </Types>`);
+
+      zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
+        </Relationships>`);
+
+      zip.file('ppt/_rels/presentation.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          ${presentationRels}
+        </Relationships>`);
+
+      zip.file('ppt/presentation.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+          <p:sldIdLst>${slideIdList}</p:sldIdLst>
+          <p:sldSz cx="9144000" cy="6858000" type="screen4x3"/>
+          <p:notesSz cx="6858000" cy="9144000"/>
+        </p:presentation>`);
+
+      const blob = await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      });
+      downloadBlob(blob, outputName);
+    }
+
+    // =========================================================================
+    // FUNÇÕES AUXILIARES DE EXTRAÇÃO E RENDERIZAÇÃO
+    // =========================================================================
+    async function extractTextFromPdf(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const allPages = [];
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+
+        // Agrupa itens por coordenada Y aproximada para reconstruir linhas
+        const linesMap = {};
+        content.items.forEach(item => {
+          const y = Math.round(item.transform[5]);
+          if (!linesMap[y]) linesMap[y] = [];
+          linesMap[y].push({ x: item.transform[4], str: item.str });
+        });
+
+        const sortedYs = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+        const pageLines = sortedYs.map(y => {
+          return linesMap[y]
+            .sort((a, b) => a.x - b.x)
+            .map(item => item.str)
+            .join(' ');
+        });
+
+        allPages.push(pageLines);
+      }
+
+      return allPages;
+    }
+
+    async function renderHtmlStringToPdf(htmlString, outputName) {
+      const sandbox = document.getElementById('render-sandbox');
+      sandbox.innerHTML = htmlString;
+
+      const canvas = await html2canvas(sandbox, { scale: 2, useCORS: true });
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      sandbox.innerHTML = '';
+      pdf.save(outputName);
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    // Inicializa app
+    initGrid();
+  </script>
+</body>
+</html>
